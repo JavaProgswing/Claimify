@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Claimify verifies factual claims against live web evidence.">
+  <meta name="theme-color" content="#0b1220">
+  <title>Claimify - Evidence before confidence</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#verifier">Skip to verifier</a>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Claimify home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" role="img">
+          <path d="M20 3 34 8v10c0 9-5.8 15.7-14 19-8.2-3.3-14-10-14-19V8l14-5Z"></path>
+          <path class="brand-check" d="m13.5 20.5 4.2 4.2 9-10"></path>
+        </svg>
+      </span>
+      <span>Claimify</span>
+    </a>
+    <nav class="header-nav" aria-label="Primary navigation">
+      <a href="#how-it-works">How it works</a>
+      <a href="/docs" target="_blank" rel="noreferrer">API docs</a>
+      <span id="system-status" class="system-status checking">
+        <span class="status-dot"></span>
+        <span class="status-copy">Checking system</span>
+      </span>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero shell">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> Live evidence verification</p>
+        <h1>Evidence before <em>confidence.</em></h1>
+        <p class="hero-lede">
+          Claimify searches the live web, prioritizes authoritative sources,
+          and uses local natural-language inference to show whether evidence
+          supports, contradicts, or cannot establish a claim.
+        </p>
+        <div class="trust-row" aria-label="Claimify features">
+          <span><b>01</b> Live sources</span>
+          <span><b>02</b> Local NLI</span>
+          <span><b>03</b> Auditable scores</span>
+        </div>
+      </div>
+
+      <div id="verifier" class="verify-card">
+        <div class="card-kicker">
+          <span>Claim workspace</span>
+          <span class="privacy-note">Your key stays server-side</span>
+        </div>
+        <form id="verify-form">
+          <label for="claim-input">What would you like to verify?</label>
+          <textarea
+            id="claim-input"
+            name="claim"
+            rows="5"
+            minlength="3"
+            maxlength="2000"
+            required
+            placeholder="Enter one factual claim..."
+          ></textarea>
+          <div class="input-meta">
+            <span>Use one specific, factual statement</span>
+            <span id="character-count">0 / 2000</span>
+          </div>
+          <div class="examples" aria-label="Example claims">
+            <span>Try an example</span>
+            <button type="button" data-claim="Python was created by Guido van Rossum.">Python</button>
+            <button type="button" data-claim="Power banks are allowed only in cabin baggage on flights in India.">Air travel</button>
+            <button type="button" data-claim="The Reserve Bank of India was established in 1935.">RBI</button>
+          </div>
+          <button id="verify-button" class="primary-button" type="submit">
+            <span class="button-label">Verify claim</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6"></path>
+            </svg>
+          </button>
+        </form>
+
+        <div id="progress-panel" class="progress-panel" hidden aria-live="polite">
+          <div class="progress-top">
+            <span class="spinner" aria-hidden="true"></span>
+            <div>
+              <strong id="progress-title">Searching the live web</strong>
+              <p id="progress-copy">Finding candidate sources with Firecrawl...</p>
+            </div>
+          </div>
+          <div class="progress-track"><span id="progress-bar"></span></div>
+          <p class="first-run-note">
+            The first verification may take longer while the local NLI model loads.
+          </p>
+        </div>
+
+        <div id="error-panel" class="error-panel" hidden role="alert">
+          <strong>Verification could not finish</strong>
+          <p id="error-message"></p>
+          <button id="retry-button" type="button">Try again</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="results" class="results shell" hidden aria-live="polite">
+      <div id="verdict-panel" class="verdict-panel">
+        <div class="verdict-main">
+          <p class="section-label">Verification result</p>
+          <div class="verdict-title-row">
+            <span id="verdict-icon" class="verdict-icon" aria-hidden="true"></span>
+            <div>
+              <h2 id="verdict-title">Supported</h2>
+              <p id="verdict-summary"></p>
+            </div>
+          </div>
+        </div>
+        <div class="confidence-block">
+          <span>Overall confidence</span>
+          <strong id="confidence-value">0%</strong>
+          <div class="confidence-track"><span id="confidence-bar"></span></div>
+        </div>
+      </div>
+
+      <div class="metric-grid">
+        <article>
+          <span>Search results</span>
+          <strong id="searched-count">0</strong>
+          <small>Live candidates reviewed</small>
+        </article>
+        <article>
+          <span>Pages analyzed</span>
+          <strong id="scraped-count">0</strong>
+          <small>Top sources scraped</small>
+        </article>
+        <article>
+          <span>Independent sources</span>
+          <strong id="independent-count">0</strong>
+          <small>Domains used in verdict</small>
+        </article>
+        <article class="score-card">
+          <span>Evidence balance</span>
+          <div class="score-bars">
+            <div><i class="support"></i><b id="support-score">0.00</b></div>
+            <div><i class="contradict"></i><b id="contradiction-score">0.00</b></div>
+            <div><i class="neutral"></i><b id="insufficient-score">0.00</b></div>
+          </div>
+          <small>Support / contradict / neutral</small>
+        </article>
+      </div>
+
+      <div id="warnings" class="warnings" hidden></div>
+
+      <div class="results-heading">
+        <div>
+          <p class="section-label">Evidence ledger</p>
+          <h2>How each source relates to the claim</h2>
+        </div>
+        <span id="model-label" class="model-label"></span>
+      </div>
+      <div id="evidence-list" class="evidence-list"></div>
+
+      <details class="candidate-drawer">
+        <summary>
+          <span>View all search candidates</span>
+          <small id="candidate-summary">0 sources ranked</small>
+        </summary>
+        <div id="candidate-list" class="candidate-list"></div>
+      </details>
+    </section>
+
+    <section id="how-it-works" class="process shell">
+      <div class="process-heading">
+        <p class="section-label">Transparent by design</p>
+        <h2>Not another answer engine.</h2>
+        <p>Every verdict is assembled from inspectable stages, not generated from a single prompt.</p>
+      </div>
+      <ol class="process-grid">
+        <li><span>01</span><h3>Discover</h3><p>Firecrawl searches the live web without scraping every result.</p></li>
+        <li><span>02</span><h3>Prioritize</h3><p>Claimify ranks authority, relevance, source type, and search position.</p></li>
+        <li><span>03</span><h3>Compare</h3><p>A local NLI model compares the claim with each evidence passage.</p></li>
+        <li><span>04</span><h3>Aggregate</h3><p>Independent domains contribute weighted, auditable verdict scores.</p></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="site-footer shell">
+    <div>
+      <span class="footer-brand">Claimify</span>
+      <p>Built for claims that deserve more than a confident answer.</p>
+    </div>
+    <div class="footer-links">
+      <a href="/docs" target="_blank" rel="noreferrer">OpenAPI</a>
+      <a href="/health" target="_blank" rel="noreferrer">System health</a>
+    </div>
+  </footer>
+</body>
+</html>
