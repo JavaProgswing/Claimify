@@ -153,6 +153,30 @@ class VerificationPipelineTests(unittest.TestCase):
             "I am the creator of the Python programming language.",
         )
 
+    def test_reference_excerpt_removes_navigation_trail(self) -> None:
+        raw = (
+            "\u00b7 The RBI Museum \u00b7 RBI Monetary Museum \u00b7 Currency Museum "
+            "\u00b7 History \u00b7 Sitemap \u00b7 Home \u00b7 Organisation and Functions "
+            "\u00b7 Establishment \u00b7 The Reserve Bank of India was established "
+            "on April 1, 1935, in accordance with the Reserve Bank of India Act, 1934."
+        )
+        evidence = EvidencePassage(
+            source_title="Reserve Bank of India",
+            source_url="https://www.rbi.org.in/commonperson/English/Scripts/Organisation.aspx",
+            source_tier=1,
+            authority_score=1.0,
+            text=raw,
+            relevance_score=0.8,
+        )
+
+        excerpt = VerificationPipeline._reference_excerpt(
+            "The Reserve Bank of India was established on April 1, 1935.",
+            evidence,
+        )
+
+        self.assertIn("established on April 1, 1935", excerpt)
+        self.assertNotIn("RBI Museum", excerpt)
+
     def test_same_domain_counts_once(self) -> None:
         pipeline = self.make_pipeline(
             ["https://example.com/a", "https://www.example.com/b"],
