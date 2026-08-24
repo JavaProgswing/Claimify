@@ -20,7 +20,13 @@ Confirm that `http://127.0.0.1:8000/health` returns a healthy response.
 3. Choose **Load unpacked**.
 4. Select this repository's `extension` folder.
 
-Open the Claimify toolbar button, paste a factual claim, and select **Verify claim**. You can also highlight text on a webpage, right-click it, choose **Verify with Claimify**, and then open the toolbar popup.
+The popup can verify page content in three ways:
+
+- **Verify selection** reads highlighted text from the active tab and verifies it immediately.
+- **Verify visible page** reads the visible headings and paragraphs from the main page area and verifies them immediately.
+- The right-click **Verify with Claimify** action queues selected text for the popup.
+
+The page-reading permission is temporary: Chrome or Edge grants it only after you open Claimify on the active tab. Restricted browser pages such as `chrome://extensions` cannot be read.
 
 ## Security boundary
 
