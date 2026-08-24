@@ -4,14 +4,16 @@ from fastapi import Depends, FastAPI, HTTPException
 from starlette.concurrency import run_in_threadpool
 
 from app.config import Settings, get_settings
-from app.schemas import HealthResponse, RetrieveRequest, RetrieveResponse
+from app.schemas import HealthResponse, RetrieveRequest, RetrieveResponse, VerifyResponse
 from app.services.firecrawl_gateway import FirecrawlGateway, FirecrawlGatewayError
+from app.services.nli import LocalNLIClassifier, NLIModelError
 from app.services.retrieval_pipeline import RetrievalPipeline
+from app.services.verification_pipeline import VerificationPipeline
 
 app = FastAPI(
     title="Claimify API",
-    version="0.1.0",
-    description="Retrieves and ranks evidence for claims; it does not produce truth verdicts yet.",
+    version="0.2.0",
+    description="Retrieves evidence and verifies factual claims with local NLI.",
 )
 
 
@@ -24,14 +26,44 @@ def build_pipeline() -> RetrievalPipeline:
     return RetrievalPipeline(gateway=FirecrawlGateway(api_key=api_key), settings=settings)
 
 
+@lru_cache
+def build_classifier() -> LocalNLIClassifier:
+    settings = get_settings()
+    return LocalNLIClassifier(
+        model_name=settings.nli_model_name,
+        device=settings.nli_device,
+        max_length=settings.nli_max_length,
+    )
+
+
+@lru_cache
+def build_verification_pipeline() -> VerificationPipeline:
+    return VerificationPipeline(
+        retrieval=build_pipeline(),
+        classifier=build_classifier(),
+        settings=get_settings(),
+    )
+
+
 @app.get("/", include_in_schema=False)
 def root() -> dict[str, str]:
-    return {"name": "Claimify", "docs": "/docs", "retrieval_endpoint": "/retrieve"}
+    return {
+        "name": "Claimify",
+        "docs": "/docs",
+        "retrieval_endpoint": "/retrieve",
+        "verification_endpoint": "/verify",
+    }
 
 
 @app.get("/health", response_model=HealthResponse)
 def health(settings: Settings = Depends(get_settings)) -> HealthResponse:
-    return HealthResponse(status="ok", firecrawl_configured=settings.firecrawl_api_key is not None)
+    classifier = build_classifier()
+    return HealthResponse(
+        status="ok",
+        firecrawl_configured=settings.firecrawl_api_key is not None,
+        nli_model=settings.nli_model_name,
+        nli_loaded=classifier.loaded,
+    )
 
 
 @app.post("/retrieve", response_model=RetrieveResponse)
@@ -40,5 +72,17 @@ async def retrieve(request: RetrieveRequest) -> RetrieveResponse:
         return await run_in_threadpool(build_pipeline().retrieve, request.claim)
     except FirecrawlGatewayError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/verify", response_model=VerifyResponse)
+async def verify(request: RetrieveRequest) -> VerifyResponse:
+    try:
+        return await run_in_threadpool(build_verification_pipeline().verify, request.claim)
+    except FirecrawlGatewayError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except NLIModelError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
