@@ -1,5 +1,6 @@
 import re
 from collections import Counter
+from html import unescape
 from typing import Protocol
 
 from app.config import Settings
@@ -62,7 +63,8 @@ class VerificationPipeline:
         )
 
     def _assess(self, claim: str, passage: EvidencePassage) -> EvidenceAssessment:
-        focused_evidence = self._focus_evidence(claim, passage)
+        reference_text = self._reference_excerpt(claim, passage)
+        focused_evidence = f"Source: {passage.source_title}.\n{reference_text}"
         prediction = self.classifier.classify(focused_evidence, claim)
         quality_weight = max(
             0.05,
@@ -71,6 +73,7 @@ class VerificationPipeline:
         contribution = round(prediction.confidence * quality_weight, 4)
         return EvidenceAssessment(
             **passage.model_dump(),
+            reference_text=reference_text,
             stance=prediction.stance,
             nli_confidence=prediction.confidence,
             probabilities=NLIProbabilities(
@@ -85,27 +88,41 @@ class VerificationPipeline:
     @staticmethod
     def _focus_evidence(claim: str, passage: EvidencePassage) -> str:
         """Give NLI a compact excerpt and enough source context for pronouns."""
-        raw_segments = re.split(r"\n{2,}|(?<=[.!?])\s+", passage.text)
-        segments = [
-            " ".join(segment.split()).strip("#*_ -")
-            for segment in raw_segments
-            if len(" ".join(segment.split()).strip("#*_ -")) >= 15
-        ]
-        if not segments:
-            excerpt = " ".join(passage.text.split())
-        else:
-            windows = list(segments)
-            for first, second in zip(segments, segments[1:]):
-                combined = f"{first} {second}"
-                if len(combined) <= 700:
-                    windows.append(combined)
-            excerpt = max(
-                windows,
-                key=lambda text: evidence_relevance(
-                    claim, f"{passage.source_title} {text}"
-                ),
-            )
+        excerpt = VerificationPipeline._reference_excerpt(claim, passage)
         return f"Source: {passage.source_title}.\n{excerpt}"
+
+    @staticmethod
+    def _reference_excerpt(claim: str, passage: EvidencePassage) -> str:
+        """Extract the claim-bearing prose and discard menus and scrape markup."""
+        cleaned = unescape(passage.text)
+        cleaned = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", cleaned)
+        cleaned = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", cleaned)
+        cleaned = re.sub(r"<[^>]+>", " ", cleaned)
+        cleaned = re.sub(r"(?m)^\s{0,3}#{1,6}\s*", "", cleaned)
+        cleaned = re.sub(r"\s*(?:\u00b7+|\|+|---+)\s*", "\n", cleaned)
+        cleaned = re.sub(r"[*_~`]+", "", cleaned)
+
+        raw_segments = re.split(r"\n+|(?<=[.!?])\s+", cleaned)
+        segments = [
+            " ".join(segment.split()).strip("#*_ -\u2013\u2014\u00b7")
+            for segment in raw_segments
+            if len(" ".join(segment.split()).strip("#*_ -\u2013\u2014\u00b7")) >= 15
+        ]
+        segments = list(dict.fromkeys(segments))
+        if not segments:
+            return " ".join(cleaned.split())[:700]
+
+        windows = list(segments)
+        for first, second in zip(segments, segments[1:]):
+            combined = f"{first} {second}"
+            if len(combined) <= 700:
+                windows.append(combined)
+        return max(
+            windows,
+            key=lambda text: evidence_relevance(
+                claim, f"{passage.source_title} {text}"
+            ),
+        )
 
     @staticmethod
     def _select_independent_sources(

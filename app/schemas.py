@@ -58,6 +58,7 @@ class NLIProbabilities(BaseModel):
 
 
 class EvidenceAssessment(EvidencePassage):
+    reference_text: str
     stance: EvidenceStance
     nli_confidence: float = Field(ge=0.0, le=1.0)
     probabilities: NLIProbabilities

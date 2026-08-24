@@ -222,21 +222,35 @@ function renderEvidence(evidence = []) {
     }
 
     const body = element("div", "evidence-body");
-    const sourceRow = element("div", "evidence-source");
-    const sourceLink = element("a", null, item.source_title || hostname(item.source_url));
+    const preview = element("div", "source-preview");
+    const previewBar = element("div", "source-preview-bar");
+    const sourceIdentity = element("div", "source-identity");
+    const sourceMark = element(
+      "span",
+      "source-mark",
+      hostname(item.source_url).slice(0, 1).toUpperCase(),
+    );
+    const sourceCopy = element("div");
+    sourceCopy.append(
+      element("strong", null, item.source_title || hostname(item.source_url)),
+      element("span", null, hostname(item.source_url)),
+    );
+    sourceIdentity.append(sourceMark, sourceCopy);
+
+    const sourceLink = element("a", "open-source", "Open source \u2197");
     sourceLink.href = item.source_url;
     sourceLink.target = "_blank";
     sourceLink.rel = "noreferrer";
-    sourceRow.append(
-      sourceLink,
-      element("span", "source-domain", hostname(item.source_url)),
-    );
+    sourceLink.setAttribute("aria-label", `Open source: ${item.source_title}`);
+    previewBar.append(sourceIdentity, sourceLink);
 
     const excerpt = element(
-      "p",
-      "evidence-text",
-      cleanReferenceText(item.text) || "No readable excerpt was returned.",
+      "blockquote",
+      "source-excerpt",
+      cleanReferenceText(item.reference_text || item.text, 420) ||
+        "No readable excerpt was returned.",
     );
+    preview.append(previewBar, excerpt);
     const details = element("details", "evidence-details");
     details.append(element("summary", null, "Model breakdown"));
 
@@ -260,7 +274,7 @@ function renderEvidence(evidence = []) {
     breakdown.append(probabilities, quality);
     details.append(breakdown);
 
-    body.append(sourceRow, excerpt, details);
+    body.append(preview, details);
     card.dataset.index = String(index);
     card.append(meta, body);
     list.append(card);
