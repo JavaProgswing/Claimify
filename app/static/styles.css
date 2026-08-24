@@ -767,41 +767,106 @@ textarea:focus {
   padding: 13px 22px 20px;
 }
 
-.evidence-source {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 18px;
+.source-preview {
+  overflow: hidden;
+  border: 1px solid #dfe6eb;
+  border-radius: 15px;
+  background: #f8fafb;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
-.evidence-source a {
+.source-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border-bottom: 1px solid #e3e9ed;
+  background: #f1f5f6;
+}
+
+.source-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.source-identity > div {
+  min-width: 0;
+}
+
+.source-mark {
+  display: grid;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  color: white;
+  border-radius: 9px;
+  background: var(--navy);
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.source-identity strong,
+.source-identity span {
+  display: block;
+}
+
+.source-identity strong {
+  overflow: hidden;
   color: var(--ink);
-  font-size: 15px;
-  font-weight: 780;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source-identity div span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.open-source {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  color: var(--blue);
+  border: 1px solid #cbd6f4;
+  border-radius: 8px;
+  background: white;
+  font-size: 10px;
+  font-weight: 800;
   text-decoration: none;
 }
 
-.evidence-source a:hover {
-  color: var(--blue);
-  text-decoration: underline;
+.open-source:hover {
+  color: white;
+  border-color: var(--blue);
+  background: var(--blue);
 }
 
-.source-domain {
-  flex: 0 0 auto;
-  color: var(--muted);
-  font-size: 10px;
-}
-
-.evidence-text {
-  margin: 14px 0 0;
-  padding: 17px 18px;
+.source-excerpt {
+  position: relative;
+  margin: 0;
+  padding: 20px 22px 21px 42px;
   color: var(--ink-soft);
-  border: 1px solid #e4e9ed;
-  border-radius: 12px;
-  background: #f7f9fa;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 15px;
   line-height: 1.72;
+}
+
+.source-excerpt::before {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  color: #a8b5c0;
+  content: "\201C";
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 28px;
+  line-height: 1;
 }
 
 .evidence-details {
@@ -1138,7 +1203,6 @@ textarea:focus {
     margin-top: 14px;
   }
 
-  .evidence-source,
   .evidence-breakdown {
     align-items: flex-start;
     flex-direction: column;
