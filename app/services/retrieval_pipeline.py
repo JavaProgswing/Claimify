@@ -3,7 +3,7 @@ from app.schemas import Candidate, EvidencePassage, RetrieveResponse
 from app.services.candidate_ranker import RankedCandidate, rank_candidates
 from app.services.chunker import chunk_markdown
 from app.services.firecrawl_gateway import FirecrawlGateway, FirecrawlGatewayError
-from app.services.text_relevance import lexical_relevance
+from app.services.text_relevance import evidence_relevance
 
 
 class RetrievalPipeline:
@@ -84,7 +84,7 @@ class RetrievalPipeline:
                 source_tier=candidate.source_tier,
                 authority_score=candidate.authority_score,
                 text=chunk,
-                relevance_score=lexical_relevance(claim, chunk),
+                relevance_score=evidence_relevance(claim, chunk),
             )
             for chunk in chunks
         ]

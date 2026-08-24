@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     firecrawl_api_key: SecretStr | None = None
     search_result_limit: int = Field(default=10, ge=1, le=100)
     scrape_top_k: int = Field(default=3, ge=1, le=10)
-    evidence_chunks_per_page: int = Field(default=3, ge=1, le=10)
+    evidence_chunks_per_page: int = Field(default=1, ge=1, le=10)
     search_location: str = Field(default="India", min_length=2, max_length=100)
     chunk_size: int = Field(default=1200, ge=300, le=5000)
     chunk_overlap: int = Field(default=180, ge=0, le=1000)
