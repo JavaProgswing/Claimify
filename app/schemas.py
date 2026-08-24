@@ -1,3 +1,5 @@
+from enum import Enum
+
 from pydantic import BaseModel, Field, HttpUrl
 
 
@@ -36,6 +38,56 @@ class RetrieveResponse(BaseModel):
     warnings: list[str] = Field(default_factory=list)
 
 
+class EvidenceStance(str, Enum):
+    SUPPORTED = "SUPPORTED"
+    CONTRADICTED = "CONTRADICTED"
+    INSUFFICIENT = "INSUFFICIENT"
+
+
+class Verdict(str, Enum):
+    SUPPORTED = "SUPPORTED"
+    CONTRADICTED = "CONTRADICTED"
+    DISPUTED = "DISPUTED"
+    INSUFFICIENT = "INSUFFICIENT"
+
+
+class NLIProbabilities(BaseModel):
+    supported: float = Field(ge=0.0, le=1.0)
+    contradicted: float = Field(ge=0.0, le=1.0)
+    insufficient: float = Field(ge=0.0, le=1.0)
+
+
+class EvidenceAssessment(EvidencePassage):
+    stance: EvidenceStance
+    nli_confidence: float = Field(ge=0.0, le=1.0)
+    probabilities: NLIProbabilities
+    contribution: float = Field(ge=0.0)
+    used_in_verdict: bool
+
+
+class VerificationScores(BaseModel):
+    support: float = Field(ge=0.0)
+    contradiction: float = Field(ge=0.0)
+    insufficient: float = Field(ge=0.0)
+
+
+class VerifyResponse(BaseModel):
+    claim: str
+    verdict: Verdict
+    confidence: float = Field(ge=0.0, le=1.0)
+    summary: str
+    scores: VerificationScores
+    model: str
+    searched_results: int
+    scraped_pages: int
+    independent_sources: int
+    candidates: list[Candidate]
+    evidence: list[EvidenceAssessment]
+    warnings: list[str] = Field(default_factory=list)
+
+
 class HealthResponse(BaseModel):
     status: str
     firecrawl_configured: bool
+    nli_model: str
+    nli_loaded: bool

@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     search_location: str = Field(default="India", min_length=2, max_length=100)
     chunk_size: int = Field(default=1200, ge=300, le=5000)
     chunk_overlap: int = Field(default=180, ge=0, le=1000)
+    nli_model_name: str = "cross-encoder/nli-deberta-v3-small"
+    nli_device: str = "auto"
+    nli_max_length: int = Field(default=512, ge=128, le=512)
+    verdict_min_score: float = Field(default=0.12, ge=0.0, le=1.0)
+    verdict_dispute_ratio: float = Field(default=0.70, ge=0.0, le=1.0)
 
     @model_validator(mode="after")
     def validate_related_limits(self) -> "Settings":
@@ -21,6 +26,8 @@ class Settings(BaseSettings):
             raise ValueError("SCRAPE_TOP_K cannot exceed SEARCH_RESULT_LIMIT")
         if self.chunk_overlap >= self.chunk_size:
             raise ValueError("CHUNK_OVERLAP must be smaller than CHUNK_SIZE")
+        if self.nli_device not in {"auto", "cpu", "cuda"}:
+            raise ValueError("NLI_DEVICE must be auto, cpu, or cuda")
         return self
 
 
