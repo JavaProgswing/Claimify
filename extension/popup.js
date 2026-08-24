@@ -12,6 +12,8 @@ const loading = $("#loading");
 const errorBox = $("#error");
 const result = $("#result");
 const backendInput = $("#backend-input");
+const captureButtons = [...document.querySelectorAll("[data-page-mode]")];
+const pageContext = $("#page-context");
 const extensionApi = globalThis.chrome;
 
 function storageGet(keys) {
@@ -66,6 +68,9 @@ function setStatus(state, label) {
 function setBusy(isBusy) {
   loading.hidden = !isBusy;
   button.disabled = isBusy;
+  captureButtons.forEach((captureButton) => {
+    captureButton.disabled = isBusy;
+  });
   button.querySelector("span").textContent = isBusy ? "Verifying…" : "Verify claim";
 }
 
@@ -104,7 +109,8 @@ function renderSources(evidence = []) {
     const stance = document.createElement("em");
     stance.textContent = item.stance === "INSUFFICIENT" ? "Neutral" : item.stance;
     const excerpt = document.createElement("p");
-    excerpt.textContent = cleanText(item.text) || "No readable excerpt returned.";
+    excerpt.textContent =
+      cleanText(item.reference_text || item.text) || "No readable excerpt returned.";
     top.append(link, stance);
     card.append(top, excerpt);
     list.append(card);
@@ -158,14 +164,104 @@ async function verifyClaim(claim) {
   return payload;
 }
 
-input.addEventListener("input", () => {
-  $("#character-count").textContent = `${input.value.length} / 2000`;
-});
+function extractPageContent(mode, maxLength) {
+  const normalize = (value) => String(value || "").replace(/\s+/g, " ").trim();
+  const selected = normalize(globalThis.getSelection?.().toString());
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const claim = input.value.trim();
-  if (claim.length < 3) return showError("Enter a complete factual claim.");
+  if (mode === "selection") {
+    return {
+      text: selected.slice(0, maxLength),
+      title: document.title,
+      url: location.href,
+      kind: "Selection",
+    };
+  }
+
+  const root =
+    document.querySelector("article") ||
+    document.querySelector("main, [role='main']") ||
+    document.body;
+  const nodes = [...root.querySelectorAll("h1, h2, h3, p, li")];
+  const visible = nodes.filter((node) => {
+    const style = getComputedStyle(node);
+    const rect = node.getBoundingClientRect();
+    return (
+      style.display !== "none" &&
+      style.visibility !== "hidden" &&
+      rect.width > 0 &&
+      rect.height > 0 &&
+      rect.bottom >= 0 &&
+      rect.top <= innerHeight
+    );
+  });
+  const candidates = visible.length ? visible : nodes;
+  const parts = [];
+  const seen = new Set();
+
+  for (const node of candidates) {
+    const text = normalize(node.innerText);
+    const key = text.toLowerCase();
+    if (text.length < 20 || seen.has(key)) continue;
+    seen.add(key);
+    parts.push(text);
+    if (parts.join(" ").length >= maxLength) break;
+  }
+
+  let text = normalize(parts.join(" "));
+  if (!text) text = normalize(root.innerText);
+  if (text.length > maxLength) {
+    text = text.slice(0, maxLength).replace(/\s+\S*$/, "").trim();
+  }
+  return { text, title: document.title, url: location.href, kind: "Visible page" };
+}
+
+function setClaim(value) {
+  input.value = String(value || "").trim().slice(0, 2000);
+  input.dispatchEvent(new Event("input"));
+}
+
+function showPageContext(page) {
+  if (!page?.url) {
+    pageContext.hidden = true;
+    return;
+  }
+  pageContext.textContent = `${page.kind || "Content"} from ${page.title || hostname(page.url)}`;
+  pageContext.title = page.url;
+  pageContext.hidden = false;
+}
+
+async function readActivePage(mode) {
+  if (!extensionApi?.tabs || !extensionApi?.scripting) {
+    throw new Error("Page reading is available in the installed extension.");
+  }
+
+  const tabs = await extensionApi.tabs.query({ active: true, currentWindow: true });
+  const tab = tabs[0];
+  if (!tab?.id || !/^https?:\/\//i.test(tab.url || "")) {
+    throw new Error("Open a regular webpage, then try again.");
+  }
+
+  const [execution] = await extensionApi.scripting.executeScript({
+    target: { tabId: tab.id },
+    func: extractPageContent,
+    args: [mode, 2000],
+  });
+  const page = execution?.result;
+  if (!page?.text || page.text.length < 3) {
+    throw new Error(
+      mode === "selection"
+        ? "Select a factual statement on the page first."
+        : "No readable content is visible on this page.",
+    );
+  }
+  return page;
+}
+
+async function submitClaim(claim) {
+  if (claim.length < 3) {
+    showError("Enter a complete factual claim.");
+    return;
+  }
 
   errorBox.hidden = true;
   result.hidden = true;
@@ -179,6 +275,29 @@ form.addEventListener("submit", async (event) => {
   } finally {
     setBusy(false);
   }
+}
+
+input.addEventListener("input", () => {
+  $("#character-count").textContent = `${input.value.length} / 2000`;
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await submitClaim(input.value.trim());
+});
+
+captureButtons.forEach((captureButton) => {
+  captureButton.addEventListener("click", async () => {
+    errorBox.hidden = true;
+    try {
+      const page = await readActivePage(captureButton.dataset.pageMode);
+      setClaim(page.text);
+      showPageContext(page);
+      await submitClaim(page.text);
+    } catch (error) {
+      showError(error.message || "Could not read this page.");
+    }
+  });
 });
 
 $("#save-backend").addEventListener("click", async () => {
@@ -194,12 +313,12 @@ $("#save-backend").addEventListener("click", async () => {
 });
 
 async function initialize() {
-  const stored = await storageGet(["backend", "pendingClaim"]);
+  const stored = await storageGet(["backend", "pendingClaim", "pendingPage"]);
   backendInput.value = stored.backend || DEFAULT_BACKEND;
   if (stored.pendingClaim) {
-    input.value = stored.pendingClaim;
-    input.dispatchEvent(new Event("input"));
-    await storageSet({ pendingClaim: "" });
+    setClaim(stored.pendingClaim);
+    showPageContext(stored.pendingPage);
+    await storageSet({ pendingClaim: "", pendingPage: null });
   }
   if (extensionApi?.action) extensionApi.action.setBadgeText({ text: "" });
   await checkHealth();
@@ -209,3 +328,4 @@ initialize();
 
 // Kept global for browser-based visual regression checks.
 globalThis.renderResult = renderResult;
+globalThis.extractPageContent = extractPageContent;

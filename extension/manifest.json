@@ -3,7 +3,7 @@
   "name": "Claimify",
   "version": "1.0.0",
   "description": "Verify selected claims with your local Claimify evidence engine.",
-  "permissions": ["contextMenus", "storage"],
+  "permissions": ["activeTab", "contextMenus", "scripting", "storage"],
   "host_permissions": [
     "http://127.0.0.1:8000/*",
     "http://localhost:8000/*"

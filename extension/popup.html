@@ -26,6 +26,16 @@
         <p>Claimify searches the web, compares sources, and explains the verdict.</p>
       </section>
 
+      <section class="page-reader" aria-label="Verify content from this tab">
+        <div class="capture-row">
+          <button type="button" data-page-mode="selection">Verify selection</button>
+          <button type="button" data-page-mode="page">Verify visible page</button>
+        </div>
+        <p id="page-context" hidden></p>
+      </section>
+
+      <div class="divider"><span>or paste a claim</span></div>
+
       <form id="verify-form">
         <label class="claim-box" for="claim-input">
           <textarea id="claim-input" maxlength="2000" rows="5" placeholder="Paste a factual claim…" required></textarea>
@@ -64,10 +74,10 @@
           <input id="backend-input" value="http://127.0.0.1:8000" spellcheck="false" />
           <button id="save-backend" type="button">Save</button>
         </div>
-        <p>Only localhost on port 8000 is permitted.</p>
+        <p>Only localhost on port 8000 is permitted. Page text is read only when you click a verify button.</p>
       </details>
 
-      <footer>Select text on any page, right-click, and choose Claimify.</footer>
+      <footer>You can also select text, right-click, and choose Claimify.</footer>
     </main>
     <script src="popup.js"></script>
   </body>
