@@ -1,57 +1,128 @@
 # Claimify
 
-Claimify is the retrieval foundation for an auditable claim-verification system. It searches the live web with Firecrawl, ranks sources using Claimify's own authority policy, scrapes only the strongest candidates, and returns the most relevant evidence passages.
+Claimify verifies factual claims against live web evidence. It uses Firecrawl for search and extraction, ranks sources locally, compares focused evidence with a local NLI model, and returns an auditable verdict with the sources and scores behind it.
 
-This first milestone exposes `POST /retrieve`, not `POST /verify`. It finds evidence but does not yet label a claim as supported or contradicted.
+## What is included
+
+- Responsive web application at `/`
+- Live Firecrawl search and selective scraping
+- Authority and relevance ranking
+- Local DeBERTa NLI inference
+- Independent-domain verdict aggregation
+- Clean evidence excerpts with expandable model details
+- FastAPI/OpenAPI endpoints for other clients
+- A browser-extension client on the `extension` branch
 
 ## Pipeline
 
 ```text
 Claim
-  -> Firecrawl Search (metadata only)
-  -> local source-authority + relevance ranking
-  -> Firecrawl Scrape (top URLs only)
-  -> markdown chunking
-  -> local evidence-passage ranking
-  -> auditable candidates + evidence response
+  -> Firecrawl search
+  -> source authority and relevance ranking
+  -> scrape the strongest pages
+  -> extract and rank evidence passages
+  -> focus each passage around the claim
+  -> local NLI comparison
+  -> independent-domain aggregation
+  -> supported / contradicted / disputed / insufficient
 ```
 
-Firecrawl discovers and extracts sources. Claimify decides how authoritative and relevant those sources are.
+Firecrawl discovers and extracts sources. Claimify makes the ranking and verdict decisions.
 
-## Setup on Windows
+## Run on Windows
 
-1. Create a Firecrawl account at [firecrawl.dev](https://firecrawl.dev/) and copy the API key from the dashboard.
-2. Run `py -m venv .venv`, activate with `.\.venv\Scripts\Activate.ps1`, then run `pip install -r requirements.txt`.
-3. Run `Copy-Item .env.example .env` and set `FIRECRAWL_API_KEY=fc-your-real-key`.
-4. Start with `uvicorn app.main:app --reload`.
+1. Create a Firecrawl account at [firecrawl.dev](https://firecrawl.dev/) and copy its API key.
+2. Create and activate the environment:
 
-Open <http://127.0.0.1:8000/docs> and try:
+   ```powershell
+   py -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   ```
+
+3. Create the local configuration:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+4. Set `FIRECRAWL_API_KEY=fc-your-real-key` inside `.env`.
+5. Start Claimify:
+
+   ```powershell
+   uvicorn app.main:app --reload
+   ```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The first verification can take longer while the local NLI model is downloaded and loaded. The Firecrawl key remains on the server and `.env` is ignored by Git.
+
+## API
+
+Interactive OpenAPI documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+
+### Verify a claim
+
+`POST /verify`
 
 ```json
-{"claim": "Power banks are allowed only in cabin baggage on flights in India."}
+{
+  "claim": "Python was created by Guido van Rossum."
+}
 ```
 
-The key stays server-side and `.env` is ignored by Git.
+Expected response fields include:
+
+- `verdict`: `SUPPORTED`, `CONTRADICTED`, `DISPUTED`, or `INSUFFICIENT`
+- `confidence`: normalized verdict confidence from `0` to `1`
+- `summary`: short human-readable result
+- `scores`: weighted support, contradiction, and neutral totals
+- `evidence`: source passages, NLI probabilities, and verdict-use flags
+- `candidates`: all ranked search results
+- `warnings`: recoverable scrape failures
+
+### Retrieve evidence only
+
+`POST /retrieve` accepts the same request body and returns ranked candidates and passages without running NLI.
+
+### Health
+
+`GET /health` reports Firecrawl configuration and whether the local NLI model has been loaded.
 
 ## Configuration
 
 | Variable | Default | Purpose |
 | --- | ---: | --- |
 | `FIRECRAWL_API_KEY` | required | Firecrawl server API key |
-| `SEARCH_RESULT_LIMIT` | `10` | Metadata-only search candidates |
+| `SEARCH_RESULT_LIMIT` | `10` | Search candidates to rank |
 | `SCRAPE_TOP_K` | `3` | Highest-ranked pages to scrape |
-| `EVIDENCE_CHUNKS_PER_PAGE` | `1` | Best evidence passage per source |
+| `EVIDENCE_CHUNKS_PER_PAGE` | `1` | Best passages retained per page |
 | `SEARCH_LOCATION` | `India` | Search geo-targeting |
 | `CHUNK_SIZE` | `1200` | Approximate characters per chunk |
 | `CHUNK_OVERLAP` | `180` | Shared context between chunks |
+| `NLI_MODEL_NAME` | `cross-encoder/nli-deberta-v3-small` | Local NLI model |
+| `NLI_DEVICE` | `auto` | `auto`, `cpu`, or `cuda` |
+| `NLI_MAX_LENGTH` | `512` | Maximum NLI token length |
+| `VERDICT_MIN_SCORE` | `0.12` | Minimum decisive weighted score |
+| `VERDICT_DISPUTE_RATIO` | `0.70` | Conflict ratio for disputed verdicts |
 
-## Current limitations
+## Browser extension
 
-- Relevance is a lightweight local lexical score, so no model download or extra API key is needed.
-- Source tiers are an initial registry plus government/academic heuristics.
-- Boilerplate headings are penalized and one passage per source is returned by default.
-- Source-independence clustering and NLI verdicts are intentionally deferred.
+The extension implementation is isolated from the web application:
+
+```powershell
+git switch extension
+```
+
+Follow `README-extension.md` on that branch to load it as an unpacked Chromium extension. The extension connects to the same local Claimify API.
 
 ## Tests
 
-Tests use a fake Firecrawl client and consume no credits: `python -m unittest discover -s tests -v`.
+Tests use fake Firecrawl and NLI clients, so they consume no credits:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+node --check app\static\app.js
+```
+
+## Interpretation
+
+Claimify exposes evidence and model scores rather than presenting a verdict as absolute truth. Live sources can be incomplete or wrong, and NLI probabilities measure textual entailment rather than real-world certainty.
