@@ -86,13 +86,27 @@ class VerificationPipeline:
         for assessment in assessments:
             domain = normalize_domain(str(assessment.source_url))
             current = by_domain.get(domain)
-            if current is None or assessment.contribution > current.contribution:
+            if current is None or VerificationPipeline._prefer_assessment(
+                assessment, current
+            ):
                 by_domain[domain] = assessment
 
         independent = list(by_domain.values())
         for assessment in independent:
             assessment.used_in_verdict = True
         return independent
+
+    @staticmethod
+    def _prefer_assessment(
+        candidate: EvidenceAssessment,
+        current: EvidenceAssessment,
+    ) -> bool:
+        """Prefer claim-bearing evidence over a higher-confidence neutral chunk."""
+        candidate_decisive = candidate.stance is not EvidenceStance.INSUFFICIENT
+        current_decisive = current.stance is not EvidenceStance.INSUFFICIENT
+        if candidate_decisive != current_decisive:
+            return candidate_decisive
+        return candidate.contribution > current.contribution
 
     def _aggregate(
         self,

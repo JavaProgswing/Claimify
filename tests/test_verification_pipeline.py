@@ -142,6 +142,22 @@ class VerificationPipelineTests(unittest.TestCase):
         self.assertEqual(result.verdict, Verdict.SUPPORTED)
         self.assertEqual(sum(item.used_in_verdict for item in result.evidence), 1)
 
+    def test_decisive_passage_beats_neutral_passage_from_same_domain(self) -> None:
+        pipeline = self.make_pipeline(
+            ["https://example.com/neutral", "https://example.com/support"],
+            [
+                prediction(EvidenceStance.INSUFFICIENT, 0.99),
+                prediction(EvidenceStance.SUPPORTED, 0.85),
+            ],
+        )
+
+        result = pipeline.verify("A claim.")
+
+        self.assertEqual(result.independent_sources, 1)
+        self.assertEqual(result.verdict, Verdict.SUPPORTED)
+        self.assertFalse(result.evidence[0].used_in_verdict)
+        self.assertTrue(result.evidence[1].used_in_verdict)
+
 
 if __name__ == "__main__":
     unittest.main()
