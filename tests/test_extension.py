@@ -18,6 +18,15 @@ class ExtensionTests(unittest.TestCase):
         for name in ("popup.html", "popup.css", "popup.js", "service-worker.js"):
             self.assertTrue((EXTENSION / name).is_file(), name)
 
+    def test_page_reader_uses_temporary_tab_access(self):
+        self.assertTrue(
+            {"activeTab", "scripting"}.issubset(set(self.manifest["permissions"]))
+        )
+        script = (EXTENSION / "popup.js").read_text(encoding="utf-8")
+        self.assertIn("scripting.executeScript", script)
+        self.assertIn("extractPageContent", script)
+        self.assertIn("item.reference_text || item.text", script)
+
     def test_api_access_is_local_only(self):
         self.assertEqual(
             set(self.manifest["host_permissions"]),
