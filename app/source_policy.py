@@ -18,6 +18,7 @@ SOURCE_POLICIES: dict[str, SourcePolicy] = {
     "iata.org": SourcePolicy(1, 0.95, True),
     "docs.python.org": SourcePolicy(1, 1.00, True),
     "python.org": SourcePolicy(1, 0.98, True),
+    "gvanrossum.github.io": SourcePolicy(1, 1.00, True),
     "openjdk.org": SourcePolicy(1, 0.98, True),
     "oracle.com": SourcePolicy(2, 0.90, True),
     "reuters.com": SourcePolicy(2, 0.88, False),
@@ -48,5 +49,5 @@ def get_source_policy(url: str) -> SourcePolicy:
     if domain.endswith(".int"):
         return SourcePolicy(1, 0.92, True)
     if domain.endswith(".edu") or domain.endswith(".ac.in"):
-        return SourcePolicy(2, 0.82, True)
+        return SourcePolicy(2, 0.82, False)
     return DEFAULT_POLICY
