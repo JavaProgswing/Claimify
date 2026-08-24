@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Claimify</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">C</span>
+          <div>
+            <strong>Claimify</strong>
+            <span>Evidence, made clear</span>
+          </div>
+        </div>
+        <span class="status" id="api-status"><i></i><span>Checking</span></span>
+      </header>
+
+      <section class="intro">
+        <p class="eyebrow">Independent verification</p>
+        <h1>Check a claim.</h1>
+        <p>Claimify searches the web, compares sources, and explains the verdict.</p>
+      </section>
+
+      <form id="verify-form">
+        <label class="claim-box" for="claim-input">
+          <textarea id="claim-input" maxlength="2000" rows="5" placeholder="Paste a factual claim…" required></textarea>
+          <span id="character-count">0 / 2000</span>
+        </label>
+        <button id="verify-button" type="submit">
+          <span>Verify claim</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </form>
+
+      <div class="notice loading" id="loading" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <div><strong>Reading the evidence</strong><span>This may take a moment.</span></div>
+      </div>
+      <div class="notice error" id="error" hidden></div>
+
+      <section class="result" id="result" hidden aria-live="polite">
+        <div class="result-head">
+          <div>
+            <p class="eyebrow">Verdict</p>
+            <h2 id="result-verdict"></h2>
+          </div>
+          <div class="score"><strong id="result-confidence"></strong><span>confidence</span></div>
+        </div>
+        <div class="meter"><span id="confidence-meter"></span></div>
+        <p class="summary" id="result-summary"></p>
+        <div class="sources-head"><strong>Best evidence</strong><span id="source-count"></span></div>
+        <div class="sources" id="sources"></div>
+      </section>
+
+      <details class="settings">
+        <summary>Connection settings</summary>
+        <label for="backend-input">Local API</label>
+        <div class="setting-row">
+          <input id="backend-input" value="http://127.0.0.1:8000" spellcheck="false" />
+          <button id="save-backend" type="button">Save</button>
+        </div>
+        <p>Only localhost on port 8000 is permitted.</p>
+      </details>
+
+      <footer>Select text on any page, right-click, and choose Claimify.</footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>
