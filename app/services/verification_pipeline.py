@@ -1,9 +1,11 @@
+import re
 from collections import Counter
 from typing import Protocol
 
 from app.config import Settings
 from app.schemas import (
     EvidenceAssessment,
+    EvidencePassage,
     EvidenceStance,
     NLIProbabilities,
     Verdict,
@@ -12,6 +14,7 @@ from app.schemas import (
 )
 from app.services.nli import NLIPrediction
 from app.services.retrieval_pipeline import RetrievalPipeline
+from app.services.text_relevance import evidence_relevance
 from app.source_policy import normalize_domain
 
 
@@ -58,8 +61,9 @@ class VerificationPipeline:
             warnings=retrieval.warnings,
         )
 
-    def _assess(self, claim: str, passage) -> EvidenceAssessment:
-        prediction = self.classifier.classify(passage.text, claim)
+    def _assess(self, claim: str, passage: EvidencePassage) -> EvidenceAssessment:
+        focused_evidence = self._focus_evidence(claim, passage)
+        prediction = self.classifier.classify(focused_evidence, claim)
         quality_weight = max(
             0.05,
             passage.authority_score * max(passage.relevance_score, 0.05),
@@ -77,6 +81,31 @@ class VerificationPipeline:
             contribution=contribution,
             used_in_verdict=False,
         )
+
+    @staticmethod
+    def _focus_evidence(claim: str, passage: EvidencePassage) -> str:
+        """Give NLI a compact excerpt and enough source context for pronouns."""
+        raw_segments = re.split(r"\n{2,}|(?<=[.!?])\s+", passage.text)
+        segments = [
+            " ".join(segment.split()).strip("#*_ -")
+            for segment in raw_segments
+            if len(" ".join(segment.split()).strip("#*_ -")) >= 15
+        ]
+        if not segments:
+            excerpt = " ".join(passage.text.split())
+        else:
+            windows = list(segments)
+            for first, second in zip(segments, segments[1:]):
+                combined = f"{first} {second}"
+                if len(combined) <= 700:
+                    windows.append(combined)
+            excerpt = max(
+                windows,
+                key=lambda text: evidence_relevance(
+                    claim, f"{passage.source_title} {text}"
+                ),
+            )
+        return f"Source: {passage.source_title}.\n{excerpt}"
 
     @staticmethod
     def _select_independent_sources(

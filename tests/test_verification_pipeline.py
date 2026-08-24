@@ -127,6 +127,32 @@ class VerificationPipelineTests(unittest.TestCase):
         self.assertEqual(result.verdict, Verdict.INSUFFICIENT)
         self.assertGreater(result.confidence, 0.9)
 
+    def test_nli_uses_focused_source_attributed_excerpt(self) -> None:
+        raw = (
+            "Contact details and unrelated biography.\n\n"
+            "I am the creator of the Python programming language.\n\n"
+            "More unrelated text about retirement."
+        )
+        evidence = EvidencePassage(
+            source_title="Guido van Rossum",
+            source_url="https://gvanrossum.github.io/",
+            source_tier=1,
+            authority_score=1.0,
+            text=raw,
+            relevance_score=0.8,
+        )
+
+        focused = VerificationPipeline._focus_evidence(
+            "Python was created by Guido van Rossum.",
+            evidence,
+        )
+
+        self.assertEqual(
+            focused,
+            "Source: Guido van Rossum.\n"
+            "I am the creator of the Python programming language.",
+        )
+
     def test_same_domain_counts_once(self) -> None:
         pipeline = self.make_pipeline(
             ["https://example.com/a", "https://www.example.com/b"],
