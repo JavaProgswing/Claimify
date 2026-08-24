@@ -40,7 +40,7 @@ The key stays server-side and `.env` is ignored by Git.
 | `FIRECRAWL_API_KEY` | required | Firecrawl server API key |
 | `SEARCH_RESULT_LIMIT` | `10` | Metadata-only search candidates |
 | `SCRAPE_TOP_K` | `3` | Highest-ranked pages to scrape |
-| `EVIDENCE_CHUNKS_PER_PAGE` | `3` | Evidence passages per page |
+| `EVIDENCE_CHUNKS_PER_PAGE` | `1` | Best evidence passage per source |
 | `SEARCH_LOCATION` | `India` | Search geo-targeting |
 | `CHUNK_SIZE` | `1200` | Approximate characters per chunk |
 | `CHUNK_OVERLAP` | `180` | Shared context between chunks |
@@ -49,6 +49,7 @@ The key stays server-side and `.env` is ignored by Git.
 
 - Relevance is a lightweight local lexical score, so no model download or extra API key is needed.
 - Source tiers are an initial registry plus government/academic heuristics.
+- Boilerplate headings are penalized and one passage per source is returned by default.
 - Source-independence clustering and NLI verdicts are intentionally deferred.
 
 ## Tests
